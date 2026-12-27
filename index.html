@@ -4395,22 +4395,33 @@
             },
 
             animateHop(path, done) {
-                const finish = () => {
+                const player = S.room?.players?.[S.me.name];
+                if (!Array.isArray(path) || path.length < 2 || !player) {
+                    S.animating = false;
+                    this.renderBoard(); this.renderTileActions();
+                    if (typeof done === 'function') done();
+                    return;
+                }
+                const finalPos = player.pos;
+                let step = 0;
+                S.animating = true;
+                player.pos = path[0];
+                this.renderBoard();
+                const advance = () => {
+                    step++;
+                    if (step < path.length) {
+                        player.pos = path[step];
+                        this.renderBoard();
+                        setTimeout(advance, 170);
+                        return;
+                    }
+                    player.pos = finalPos;
                     S.animating = false;
                     this.renderBoard();
                     this.renderTileActions();
                     if (typeof done === 'function') done();
                 };
-                if (!Array.isArray(path) || path.length < 2 || !S.room?.players?.[S.me.name]) { finish(); return; }
-                const player = S.room.players[S.me.name];
-                const target = player.pos;
-                S.animating = false;
-                this.renderBoard();
-                const shell = document.getElementById('board-shell');
-                shell.classList.add('shake');
-                setTimeout(() => shell.classList.remove('shake'), 360);
-                setTimeout(finish, Math.min(900, (path.length - 1) * 170));
-                player.pos = target;
+                setTimeout(advance, 170);
             },
 
             interact() {
