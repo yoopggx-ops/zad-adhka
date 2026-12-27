@@ -8,7 +8,20 @@
     <title>إمبراطورية ريوس | RIOS EMPIRE</title>
 
     <!-- PeerJS for direct Phone-Host WebRTC multiplayer (No Firebase / No external DB) -->
-    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+    <script>
+        window.__loadPeerJsFallback = function () {
+            if (window.Peer || window.__peerFallbackLoading) return;
+            window.__peerFallbackLoading = true;
+            const fallback = document.createElement('script');
+            fallback.src = 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';
+            fallback.onload = () => { window.__peerReady = !!window.Peer; };
+            fallback.onerror = () => { window.__peerLoadError = true; };
+            document.head.appendChild(fallback);
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
+            onload="window.__peerReady = !!window.Peer"
+            onerror="window.__loadPeerJsFallback()"></script>
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -2143,7 +2156,14 @@
         ========================================================= */
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
         const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const cleanRoomCode = (s) => String(s || '').trim().toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]/g, '').slice(0, 10);
+        const cleanRoomCode = (s) => String(s || '')
+            .trim()
+            // Normalise Arabic/Persian numerals so ٤٨٢١ and 4821 become the same room code.
+            .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+            .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '')
+            .slice(0, 10);
         const roomPeerId = (code) => {
             const ascii = encodeURIComponent(code).replace(/%/g, 'x').toLowerCase();
             return `rios-emp5-${ascii}`;
@@ -3958,14 +3978,36 @@
                 return new Promise((resolve) => {
                     let settled = false;
                     let mode = null;
-                    const done = (res) => { if (!settled) { settled = true; clearTimeout(timeout); resolve(res); } };
+                    let conn = null;
+                    let timeout = null;
 
-                    const timeout = setTimeout(() => {
-                        this.stop();
-                        done({ ok: false, err: 'لم يتم العثور على هاتف مستضيف بهذا الكود. تأكد من الكود وأن المستضيف فتح الغرفة.' });
-                    }, 12000);
+                    const done = (res) => {
+                        if (settled) return;
+                        settled = true;
+                        if (timeout) clearTimeout(timeout);
+                        if (!res.ok) {
+                            this.stop();
+                        } else if (mode === 'BC') {
+                            if (conn) { try { conn.close(); } catch {} }
+                            if (this.peer) { try { this.peer.destroy(); } catch {} this.peer = null; }
+                            this.hostConn = null;
+                        } else if (mode === 'RTC' && this.bc) {
+                            try { this.bc.close(); } catch {}
+                            this.bc = null;
+                        }
+                        resolve(res);
+                    };
 
-                    // 1) Try local BroadcastChannel first (instant for same-device tabs!)
+                    timeout = setTimeout(() => {
+                        done({
+                            ok: false,
+                            err: typeof Peer === 'undefined'
+                                ? 'مكتبة الاتصال غير محمّلة. افتح اللعبة من Chrome مع إنترنت ثم أعد المحاولة.'
+                                : 'لم يتم العثور على غرفة نشطة بهذا الكود. تأكد أن المستضيف ما زال داخل الغرفة، وراجع الكود كما يظهر عنده.'
+                        });
+                    }, 15000);
+
+                    // Local-only fallback for tabs on the same device.
                     if (typeof BroadcastChannel !== 'undefined') {
                         this.bc = new BroadcastChannel(`rios-emp5-${code}`);
                         this.bc.onmessage = (ev) => {
@@ -3975,7 +4017,7 @@
                                 mode = 'BC';
                                 this.myName = m.name;
                                 this.connectedOnce = true;
-                                this.setStatus('متصل محليًا بهاتف المستضيف', 'ok');
+                                this.setStatus('متصل محليًا على نفس الجهاز', 'ok');
                                 done({ ok: true, mode: 'BC' });
                             } else if (m.t === 'BC_JOIN_ERR' && m.to === playerInfo.token) {
                                 done({ ok: false, err: m.err });
@@ -3988,27 +4030,37 @@
                         this.bc.postMessage({ t: 'BC_JOIN', player: playerInfo });
                     }
 
-                    // 2) Simultaneously try PeerJS WebRTC over Wi-Fi/Cellular/Hotspot
                     if (typeof Peer === 'undefined') return;
-                    const p = new Peer({ debug: 0 });
+                    let p;
+                    try { p = new Peer({ debug: 0 }); }
+                    catch {
+                        done({ ok: false, err: 'تعذّر تشغيل خدمة الاتصال على هذا الهاتف. حدّث الصفحة ثم حاول مجددًا.' });
+                        return;
+                    }
                     this.peer = p;
 
                     p.on('open', () => {
-                        if (settled && mode === 'BC') { try { p.destroy(); } catch {} return; }                        const conn = p.connect(roomPeerId(code), { reliable: true });
+                        if (settled || mode === 'BC') { try { p.destroy(); } catch {} return; }
+                        try { conn = p.connect(roomPeerId(code), { reliable: true }); }
+                        catch {
+                            done({ ok: false, err: 'تعذّر فتح اتصال بالغرفة. تأكد من الكود وحاول مرة أخرى.' });
+                            return;
+                        }
                         this.hostConn = conn;
 
                         conn.on('open', () => {
-                            if (mode === 'BC') { try { conn.close(); } catch {} return; }
-                            conn.send({ t: 'JOIN', player: playerInfo });
+                            if (settled || mode === 'BC') { try { conn.close(); } catch {} return; }
+                            try { conn.send({ t: 'JOIN', player: playerInfo }); }
+                            catch { done({ ok: false, err: 'تعذّر إرسال طلب الانضمام. حاول مرة أخرى.' }); }
                         });
 
                         conn.on('data', (m) => {
                             if (!m) return;
-                            if (m.t === 'JOIN_OK') {
+                            if (m.t === 'JOIN_OK' && !settled) {
                                 mode = 'RTC';
                                 this.myName = m.name;
                                 this.connectedOnce = true;
-                                this.setStatus('متصل مباشرة بهاتف المستضيف', 'ok');
+                                this.setStatus('متصل بهاتف المستضيف', 'ok');
                                 done({ ok: true, mode: 'RTC' });
                             } else if (m.t === 'JOIN_ERR') {
                                 done({ ok: false, err: m.err });
@@ -4019,17 +4071,30 @@
                             }
                         });
 
+                        conn.on('error', () => {
+                            if (!settled && mode !== 'BC') {
+                                done({ ok: false, err: 'فشل الاتصال بالغرفة. تأكد من أن المستضيف ما زال داخلها.' });
+                            }
+                        });
+
                         conn.on('close', () => {
-                            if (this.connectedOnce && mode === 'RTC') {
+                            if (!this.connectedOnce && !settled && mode !== 'BC') {
+                                done({ ok: false, err: 'انقطع الاتصال قبل اكتمال الانضمام. اطلب من المستضيف إعادة فتح الغرفة.' });
+                            } else if (this.connectedOnce && mode === 'RTC') {
                                 this.setStatus('انقطع الاتصال بهاتف المستضيف', 'err');
                                 UI.toast('انقطع الاتصال بهاتف المستضيف! تأكد من اتصالكما.', 'err');
                             }
                         });
                     });
 
-                    p.on('error', () => {
-                        if (!mode && typeof BroadcastChannel === 'undefined') {
-                            done({ ok: false, err: 'تعذّر الاتصال عبر الشبكة. تحقق من الإنترنت أو أعد المحاولة.' });
+                    p.on('error', (err) => {
+                        if (settled || mode === 'BC') return;
+                        const type = err && err.type;
+                        if (type === 'peer-unavailable') {
+                            done({ ok: false, err: 'الكود لا يشير إلى غرفة نشطة. تأكد من أن المستضيف فتح الغرفة بهذا الكود.' });
+                        } else {
+                            const detail = type ? ` (${type})` : '';
+                            done({ ok: false, err: `تعذّر الوصول إلى خدمة الاتصال${detail}. تحقق من الإنترنت لدى الطرفين وحاول مرة أخرى.` });
                         }
                     });
                 });
