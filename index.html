@@ -1739,6 +1739,13 @@
             <div class="info-row"><span>رصيد الحساب البنكي</span><strong class="num" style="color:var(--brass-1);" id="bank-bal">0$</strong></div>
             <div class="info-row"><span>إجمالي القروض الحالية</span><strong class="num" style="color:var(--coral-1);" id="bank-debt">0$</strong></div>
             <div class="info-row"><span>القدرة الائتمانية المستخدمة</span><strong class="num" id="bank-slots">0/4</strong></div>
+            <div class="info-row"><span>النقد المتاح</span><strong class="num" id="bank-cash">0$</strong></div>
+            <div class="muted-sm" style="margin:8px 0 10px; line-height:1.6;">فائدة الودائع 1% عند كل دورة كاملة · فائدة القروض 5% عند كل دورة كاملة.</div>
+            <div style="display:flex; gap:7px; align-items:center; margin:10px 0;">
+                <input id="bank-amount" class="input" type="number" min="1" step="1" inputmode="numeric" placeholder="المبلغ" aria-label="المبلغ البنكي">
+                <button class="btn btn-jade btn-sm" onclick="UI.bankTransfer('DEPOSIT_BANK')">إيداع</button>
+                <button class="btn btn-brass btn-sm" onclick="UI.bankTransfer('WITHDRAW_BANK')">سحب</button>
+            </div>
             <div class="divider"></div>
             <div style="font-size:0.86rem; font-weight:800; color:var(--brass-1); margin-bottom:8px;">عروض القروض المتاحة (بناءً على ثروتك)</div>
             <div id="loan-offers" style="display:flex; gap:7px; margin-bottom:12px;"></div>
@@ -1985,7 +1992,10 @@
             SECRET_WORKER_PRICE: 1000,
             ACTION_CARD_COST: 1000,
             ACTION_CARD_MAX: 3,
-
+            BANK_DEPOSIT_RATE: 0.01,
+            LOAN_INTEREST_RATE: 0.05,
+            JOB_TIME_LIMIT_MS: 45000,
+            PROJECT_EMPLOYEE_LIMIT: 20,
             MAP: [
                 { t: 'Start', n: 'البداية' },
                 { t: 'E', p: 500 },  { t: 'E', p: 600 },  { t: 'S', n: 'سوق المدينة' }, { t: 'E', p: 800 },  { t: 'E', p: 1000 },
@@ -1996,6 +2006,7 @@
                 { t: 'J', n: 'مهمة' },
                 { t: 'E', p: 6000 }, { t: 'E', p: 7000 }, { t: 'S', n: 'السوق السوداء' }, { t: 'E', p: 8000 }, { t: 'E', p: 9000 }
             ],
+
             CAREERS: {
                 "مبرمج": { salary: 1500, diff: 5, jobsNeed: 4 },
                 "مسوق":  { salary: 1000, diff: 4, jobsNeed: 5 },
@@ -2047,24 +2058,32 @@
             },
 
             PRODUCTS: {
-                p1: { n: "شريحة ذكاء",  c: 3200, p: 5100, qty: 200 },
-                p2: { n: "خادم كمي",    c: 8200, p: 12800, qty: 200 },
-                p3: { n: "بيانات حيوية", c: 1800, p: 3100, qty: 200 },
-                p4: { n: "يورانيوم",    c: 900,  p: 1650, qty: 200 },
-                p5: { n: "درع نانوي",   c: 4800, p: 7800, qty: 200 },
-                p6: { n: "هوية رقمية",  c: 1400, p: 2550, qty: 200 },
-                p7: { n: "أطراف آلية",  c: 7200, p: 11200, qty: 200 }
+                p1: { n: "شريحة ذكاء",  c: 3200, p: 3900, qty: 200 },
+                p2: { n: "خادم كمي",    c: 8200, p: 10250, qty: 200 },
+                p3: { n: "بيانات حيوية", c: 1800, p: 2250, qty: 200 },
+                p4: { n: "يورانيوم",    c: 900,  p: 1125, qty: 200 },
+                p5: { n: "درع نانوي",   c: 4800, p: 6000, qty: 200 },
+                p6: { n: "هوية رقمية",  c: 1400, p: 1750, qty: 200 },
+                p7: { n: "أطراف آلية",  c: 7200, p: 9000, qty: 200 }
             },
 
             STOCKS: {
-                TECH:    { p: 200, div: 25, name: "تقنية المدينة" },
-                ENERGY:  { p: 150, div: 15, name: "طاقة الاندماج" },
-                CRYPTO:  { p: 100, div: 35, name: "أصول رقمية" },
-                PHARMA:  { p: 300, div: 30, name: "الصحة الجينية" },
-                WAR:     { p: 500, div: 50, name: "أنظمة الدفاع" },
-                AI_CORP: { p: 400, div: 45, name: "ذكاء متقدم" },
-                WATER:   { p: 120, div: 10, name: "تقنيات المياه" },
-                SPACE:   { p: 600, div: 60, name: "فضاء المستقبل" }
+                TECH:    { p: 200, div: 2.0, name: "تقنية المدينة" },
+                ENERGY:  { p: 150, div: 1.5, name: "طاقة الاندماج" },
+                CRYPTO:  { p: 100, div: 1.0, name: "أصول رقمية" },
+                PHARMA:  { p: 300, div: 3.0, name: "الصحة الجينية" },
+                WAR:     { p: 500, div: 5.0, name: "أنظمة الدفاع" },
+                AI_CORP: { p: 400, div: 4.0, name: "ذكاء متقدم" },
+                WATER:   { p: 120, div: 1.2, name: "تقنيات المياه" },
+                SPACE:   { p: 600, div: 6.0, name: "فضاء المستقبل" },
+                REALTY:  { p: 250, div: 2.5, name: "عقارات المستقبل" },
+                AUTO:    { p: 280, div: 2.8, name: "صناعة المركبات" },
+                FOOD:    { p: 180, div: 1.8, name: "سلاسل الغذاء" },
+                RENEW:   { p: 350, div: 3.5, name: "الطاقة المتجددة" },
+                ROBOT:   { p: 450, div: 4.5, name: "روبوتات صناعية" },
+                TELECOM: { p: 220, div: 2.2, name: "اتصالات المستقبل" },
+                LOGISTICS:{ p: 160, div: 1.6, name: "شبكات الإمداد" },
+                AGRI:    { p: 130, div: 1.3, name: "الزراعة الذكية" }
             },
 
             STOCK_PROFILES: {
@@ -2075,14 +2094,22 @@
                 WAR:     { stability: 0.61, cyclicity: 0.82, momentum: 1.04, beta: 1.12 },
                 AI_CORP: { stability: 0.56, cyclicity: 1.10, momentum: 1.17, beta: 1.32 },
                 WATER:   { stability: 0.90, cyclicity: 0.48, momentum: 0.90, beta: 0.62 },
-                SPACE:   { stability: 0.42, cyclicity: 1.20, momentum: 1.20, beta: 1.48 }
+                SPACE:   { stability: 0.42, cyclicity: 1.20, momentum: 1.20, beta: 1.48 },
+                REALTY:  { stability: 0.88, cyclicity: 0.55, momentum: 0.92, beta: 0.70 },
+                AUTO:    { stability: 0.70, cyclicity: 0.82, momentum: 1.00, beta: 0.92 },
+                FOOD:    { stability: 0.92, cyclicity: 0.50, momentum: 0.94, beta: 0.58 },
+                RENEW:   { stability: 0.65, cyclicity: 0.95, momentum: 1.08, beta: 1.12 },
+                ROBOT:   { stability: 0.52, cyclicity: 1.15, momentum: 1.13, beta: 1.30 },
+                TELECOM: { stability: 0.85, cyclicity: 0.62, momentum: 0.95, beta: 0.72 },
+                LOGISTICS:{ stability: 0.78, cyclicity: 0.68, momentum: 0.98, beta: 0.82 },
+                AGRI:    { stability: 0.84, cyclicity: 0.70, momentum: 0.96, beta: 0.76 }
             },
 
             MACRO_EVENTS: [
-                { id: "interest_hike", title: "رفع الفائدة",   msg: "رفع الفائدة يضغط على الأصول عالية المخاطرة ويعزز أسهم المرافق والمياه.", durationCycles: 2, stockFx: { CRYPTO: 0.86, SPACE: 0.89, TECH: 0.94, WATER: 1.07 } },
-                { id: "energy_shock",  title: "صدمة الطاقة",   msg: "ارتفاع أسعار الطاقة يدعم شركات الطاقة والدفاع ويضغط على التقنية.", durationCycles: 2, stockFx: { ENERGY: 1.16, TECH: 0.94, WAR: 1.08 } },
-                { id: "ai_boom",       title: "طفرة الذكاء",   msg: "موجة استثمارات ضخمة ترفع أسهم الذكاء الاصطناعي والتقنية والفضاء.", durationCycles: 2, stockFx: { AI_CORP: 1.19, TECH: 1.12, SPACE: 1.08 } },
-                { id: "health_alert",  title: "تأهب صحي",     msg: "توقعات طبية جديدة تدعم القطاع الصحي مع حذر في الأصول الرقمية.", durationCycles: 2, stockFx: { PHARMA: 1.18, CRYPTO: 0.92, ENERGY: 0.97 } }
+                { id: "interest_hike", title: "رفع الفائدة",   msg: "رفع الفائدة يضغط على الأصول عالية المخاطرة ويعزز أسهم المرافق والمياه.", durationCycles: 2, stockFx: { CRYPTO: 0.86, SPACE: 0.89, TECH: 0.94, WATER: 1.07, REALTY: 0.96, AUTO: 0.96} },
+                { id: "energy_shock",  title: "صدمة الطاقة",   msg: "ارتفاع أسعار الطاقة يدعم شركات الطاقة والدفاع ويضغط على التقنية.", durationCycles: 2, stockFx: { ENERGY: 1.16, TECH: 0.94, WAR: 1.08, RENEW: 1.18, AUTO: 0.94, LOGISTICS: 0.97 } },
+                { id: "ai_boom",       title: "طفرة الذكاء",   msg: "موجة استثمارات ضخمة ترفع أسهم الذكاء الاصطناعي والتقنية والفضاء.", durationCycles: 2, stockFx: { AI_CORP: 1.19, TECH: 1.12, SPACE: 1.08, ROBOT: 1.16, TELECOM: 1.05 } },
+                { id: "health_alert",  title: "تأهب صحي",     msg: "توقعات طبية جديدة تدعم القطاع الصحي مع حذر في الأصول الرقمية.", durationCycles: 2, stockFx: { PHARMA: 1.18, CRYPTO: 0.92, ENERGY: 0.97, FOOD: 1.04, AGRI: 1.06 } }
             ],
 
             SECRET_POSITIONS: [
@@ -2122,6 +2149,20 @@
             return `rios-emp5-${ascii}`;
         };
         const careerInfo = (c) => CONFIG.CAREERS[c] || { salary: 300, diff: 1, jobsNeed: 10 };
+        const makeJobChallenge = (career) => {
+            const diff = careerInfo(career).diff;
+            let a, b, op, answer;
+            if (diff >= 5) { a = 12 + Math.floor(Math.random() * 18); b = 3 + Math.floor(Math.random() * 7); op = '×'; answer = a * b; }
+            else if (diff === 4) { a = 25 + Math.floor(Math.random() * 35); b = 8 + Math.floor(Math.random() * 26); op = '+'; answer = a + b; }
+            else if (diff === 3) { a = 40 + Math.floor(Math.random() * 50); b = 10 + Math.floor(Math.random() * 30); op = '−'; answer = a - b; }
+            else if (diff === 2) { a = 6 + Math.floor(Math.random() * 9); b = 2 + Math.floor(Math.random() * 8); op = '×'; answer = a * b; }
+            else { a = 12 + Math.floor(Math.random() * 18); b = 3 + Math.floor(Math.random() * 8); op = '+'; answer = a + b; }
+            return { id: `JOB-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, question: `${a} ${op} ${b}`, answer: String(answer), expiresAt: Date.now() + CONFIG.JOB_TIME_LIMIT_MS };
+        };
+        const normalizeJobAnswer = (value) => String(value ?? '')
+            .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+            .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+            .replace(/[\s,،]/g, '');
         const fallbackAvatar = (name) => {
             const ch = escHtml((String(name || 'P').trim().charAt(0) || 'P').toUpperCase());
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dfba72"/><stop offset="100%" stop-color="#8b6220"/></linearGradient></defs><rect width="96" height="96" rx="48" fill="url(#g)"/><text x="50%" y="55%" text-anchor="middle" dominant-baseline="middle" font-size="44" font-family="Arial,sans-serif" font-weight="bold" fill="#2c1e05">${ch}</text></svg>`;
@@ -2475,14 +2516,14 @@
             estimateProjectProfit(proj, winningType) {
                 if (!proj || !proj.category || !proj.type) return 0;
                 if (proj.bankrupt) return -100;
-                const emp = proj.employees || 0;
+                const emp = clamp(Math.floor(proj.employees || 0), 0, CONFIG.PROJECT_EMPLOYEE_LIMIT);
                 const mgrMult = proj.manager ? proj.manager.multiplier : 0.5;
-                // Smooth diminishing returns curve after 12 staff
-                const effOutput = emp <= 12 ? emp * 46 : (12 * 46 + (emp - 12) * 32);
+                // Output grows more slowly after 10 employees; payroll is always charged.
+                const effOutput = emp <= 10 ? emp * 34 : (10 * 34 + (emp - 10) * 22);
                 const boomBonus = (winningType && proj.category === winningType) ? 1.28 : 1.0;
                 const gross = effOutput * mgrMult * boomBonus;
-                const payroll = emp * 32;
-                return Math.round(clamp(gross - payroll, -420, 920));
+                const payroll = emp * 30;
+                return Math.round(clamp(gross - payroll, -420, 420));
             },
 
             calcProjectSellPrice(proj) {
@@ -2588,6 +2629,87 @@
                 this.emitState();
             },
 
+            saveKey(code) {
+                return `rios_empire_save_v2_${String(code || '').toUpperCase()}`;
+            },
+
+            persistRoom() {
+                if (!this.room) return;
+                const key = this.saveKey(this.room.code);
+                try {
+                    if (this.room.status === 'GAMEOVER') {
+                        localStorage.removeItem(key);
+                        return;
+                    }
+                    if (!['LOBBY', 'ACTIVE'].includes(this.room.status)) return;
+                    const savedRoom = JSON.parse(JSON.stringify(this.room));
+                    const interruptedTasks = [];
+                    Object.entries(savedRoom.players || {}).forEach(([name, player]) => {
+                        if (player.activeJob) interruptedTasks.push(name);
+                        // Never write a live arithmetic answer into the resume snapshot.
+                        player.activeJob = null;
+                    });
+                    const clients = Array.from(this.clients.entries()).map(([name, meta]) => [name, {
+                        token: String(meta?.token || ''), online: !!meta?.online
+                    }]);
+                    localStorage.setItem(key, JSON.stringify({
+                        version: 2,
+                        savedAt: Date.now(),
+                        room: savedRoom,
+                        clients,
+                        interruptedTasks
+                    }));
+                } catch (e) {
+                    // A full or unavailable browser storage must never stop the live game.
+                }
+            },
+
+            restoreSavedRoom(code, hostPlayer, broadcastCb, privateCb) {
+                const key = this.saveKey(code);
+                let saved;
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw) return { resumed: false };
+                    saved = JSON.parse(raw);
+                } catch (e) {
+                    try { localStorage.removeItem(key); } catch {}
+                    return { resumed: false };
+                }
+                if (!saved || saved.version !== 2 || !saved.room || !['LOBBY', 'ACTIVE'].includes(saved.room.status)) {
+                    try { localStorage.removeItem(key); } catch {}
+                    return { resumed: false };
+                }
+                if (saved.room.hostName !== hostPlayer.name) {
+                    return { resumed: false, error: 'يوجد حفظ سابق بهذا الكود باسم مستضيف مختلف. استخدم كود غرفة جديدًا.' };
+                }
+                const savedClients = new Map(Array.isArray(saved.clients) ? saved.clients : []);
+                const hostMeta = savedClients.get(hostPlayer.name);
+                if (!hostMeta || hostMeta.token !== hostPlayer.token || !saved.room.players?.[hostPlayer.name]) {
+                    return { resumed: false, error: 'تعذّر التحقق من جلسة المستضيف القديمة. استخدم كود غرفة جديدًا أو افتح الجلسة الأصلية.' };
+                }
+
+                this.destroy();
+                this.room = saved.room;
+                this.broadcastCb = broadcastCb;
+                this.privateCb = privateCb;
+                this.clients = savedClients;
+                this.clients.forEach(meta => { if (meta) meta.online = false; });
+                Object.values(this.room.players).forEach(player => { player.online = false; });
+                this.room.players[hostPlayer.name].online = true;
+                this.clients.set(hostPlayer.name, { token: hostPlayer.token, online: true });
+
+                const interrupted = new Set(saved.interruptedTasks || []);
+                Object.values(this.room.players).forEach(player => { player.activeJob = null; });
+                if (interrupted.has(this.room.turn)) this.nextTurn();
+
+                this.room.lastEvent = 'تم استعادة المباراة المحفوظة. يمكن للاعبين العودة باستخدام نفس الكود وأسمائهم السابقة.';
+                this.pushSystemChat('استعاد المستضيف المباراة المحفوظة. اللاعبون السابقون يمكنهم إعادة الاتصال بنفس الاسم.');
+                if (this.room.status === 'LOBBY') this.startLobbyTimer();
+                else if (this.room.status === 'ACTIVE') this.startGameLoops();
+                this.emitState();
+                return { resumed: true };
+            },
+
             makePlayerObj(info) {
                 return {
                     name: info.name,
@@ -2596,6 +2718,7 @@
                     cash: CONFIG.START_CASH,
                     pos: 0,
                     rounds: 0,
+                    finished: false,
                     buildings: {},
                     portfolio: {},
                     inventory: {},
@@ -2607,6 +2730,8 @@
                     loans: [],
                     plotRentals: {},
                     jobsSolved: 0,
+                    activeJob: null,
+                    negativeProjectCycles: 0,
                     online: true,
                     loanBaseWealth: CONFIG.START_CASH,
                     lastWealthCheck: Date.now()
@@ -2614,8 +2739,11 @@
             },
 
             registerPlayer(info, isHost = false) {
-                const name = String(info.name || '').trim().slice(0, 16);
-                if (!name) return { ok: false, err: 'اسم غير صالح' };
+                const name = String(info.name || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+                const token = String(info.token || '');
+                if (!name || !/^[\p{L}\p{N} _.-]+$/u.test(name)) return { ok: false, err: 'استخدم حروفًا وأرقامًا ومسافات فقط في الاسم.' };
+                if (!/^[a-z0-9_-]{12,120}$/i.test(token)) return { ok: false, err: 'بيانات الجلسة غير صالحة. أعد المحاولة.' };
+                const career = Object.prototype.hasOwnProperty.call(CONFIG.CAREERS, info.career) ? info.career : 'مبرمج';
                 const existing = this.room.players[name];
                 const meta = this.clients.get(name);
                 if (existing) {
@@ -2625,7 +2753,7 @@
                         meta.online = true;
                         return { ok: true, name, resumed: true };
                     }
-                    if (!existing.online) {
+                    if (!existing.online && meta && meta.token === info.token) {
                         existing.online = true;
                         this.clients.set(name, { token: info.token, online: true });
                         return { ok: true, name, resumed: true };
@@ -2635,7 +2763,7 @@
                 if (this.room.status !== 'LOBBY') {
                     return { ok: false, err: 'اللعبة بدأت بالفعل في هذه الغرفة' };
                 }
-                this.room.players[name] = this.makePlayerObj({ ...info, name });
+                this.room.players[name] = this.makePlayerObj({ ...info, name, career });
                 this.clients.set(name, { token: info.token, online: true });
                 if (!isHost) {
                     this.room.lastEvent = `انضم ${name} إلى الغرفة.`;
@@ -2770,7 +2898,7 @@
                         if (this.room.buildings[pos] !== p.name) return;
                         const tile = this.room.mapConfig[pos];
                         if (!tile || tile.t !== 'E') return;
-                        inc += Math.max(60, Math.floor((tile.p || 500) / 4));
+                        inc += Math.max(30, Math.floor((tile.p || 500) * 0.01));
                     });
                     if (inc > 0) {
                         p.cash += inc;
@@ -2867,9 +2995,18 @@
 
                     // Project Profit (smooth curve + sector boom!)
                     if (p.project && p.project.category && p.project.type) {
-                        const exp = EconomyEngine.estimateProjectProfit(p.project, this.room.winningType);
-                        const luck = Math.round(((Math.random() + Math.random()) * 0.5 - 0.5) * 64);
-                        projectProfit = p.project.bankrupt ? -100 : Math.round(clamp(exp + luck, -420, 960));
+                        const wasBankrupt = !!p.project.bankrupt;                        const exp = EconomyEngine.estimateProjectProfit(p.project, this.room.winningType);
+                        const luck = Math.round(((Math.random() + Math.random()) * 0.5 - 0.5) * 36);
+                        projectProfit = wasBankrupt ? -35 : Math.round(clamp(exp + luck, -420, 420));
+                        if (!wasBankrupt && projectProfit < 0) {
+                            p.negativeProjectCycles = (p.negativeProjectCycles || 0) + 1;
+                            if (p.negativeProjectCycles >= 3) {
+                                p.project.bankrupt = true;
+                                this.sendPrivate(p.name, { kind: 'TOAST', msg: 'تعرض مشروعك للإفلاس بعد 3 دورات خاسرة. يمكنك بيع المشروع لإيقاف رسوم التشغيل.' });
+                            }
+                        } else if (projectProfit > 0) {
+                            p.negativeProjectCycles = 0;
+                        }
                         let pv = p.project.projectValue || 0;
                         pv += projectProfit > 0 ? projectProfit * 0.36 : projectProfit * 0.7;
                         p.project.projectValue = Math.max(0, Math.round(pv));
@@ -2901,14 +3038,32 @@
             },
 
             nextTurn() {
+                if (!this.room) return;
                 const names = Object.keys(this.room.players);
                 if (!names.length) return;
+                const unfinished = names.filter(name => !this.room.players[name].finished && (this.room.players[name].rounds || 0) < CONFIG.MAX_ROUNDS);
+                if (!unfinished.length) {
+                    this.room.status = 'GAMEOVER';
+                    this.room.turn = '';
+                    this.room.lastEvent = 'اكتملت جولات جميع اللاعبين. تم إعلان النتائج النهائية.';
+                    this.pushSystemChat('انتهت المباراة بعد إكمال جميع اللاعبين 12 جولة.');
+                    return;
+                }
                 const idx = names.indexOf(this.room.turn);
-                this.room.turn = names[(idx + 1) % names.length];
+                for (let offset = 1; offset <= names.length; offset++) {
+                    const candidate = names[(Math.max(-1, idx) + offset) % names.length];
+                    if (unfinished.includes(candidate)) {
+                        this.room.turn = candidate;
+                        return;
+                    }
+                }
+                this.room.turn = unfinished[0];
             },
 
             handleAction(sender, type, payload = {}) {
                 if (!this.room) return;
+                if (!payload || typeof payload !== 'object' || Array.isArray(payload)) payload = {};
+                if (typeof type !== 'string' || type.length > 40) return;
                 const p = this.room.players[sender];
                 if (!p) return;
                 const r = this.room;
@@ -2929,6 +3084,10 @@
 
                 if (type === 'HOST_SKIP_TURN' && sender === r.hostName && r.status === 'ACTIVE') {
                     const old = r.turn;
+                    if (r.players[old]?.activeJob) {
+                        r.players[old].activeJob = null;
+                        this.sendPrivate(old, { kind: 'JOB_EXPIRED', msg: 'تم إنهاء الدور بواسطة المستضيف.' });
+                    }
                     this.nextTurn();
                     r.lastEvent = `تخطّى المستضيف دور ${old}.`;
                     this.emitState();
@@ -2938,7 +3097,8 @@
                 if (type === 'HOST_KICK' && sender === r.hostName) {
                     const target = payload.name;
                     if (!target || target === r.hostName || !r.players[target]) return;
-                    // Free their buildings
+                    // Free their buildings and cancel any outstanding task.
+                    if (r.players[target].activeJob) this.sendPrivate(target, { kind: 'JOB_EXPIRED', msg: 'تمت إزالتك من الغرفة.' });
                     Object.keys(r.buildings).forEach(k => { if (r.buildings[k] === target) delete r.buildings[k]; });
                     delete r.players[target];
                     if (r.turn === target) this.nextTurn();
@@ -2949,10 +3109,14 @@
                 }
 
                 if (r.status !== 'ACTIVE') return;
+                if (p.activeJob && !['JOB_SUBMIT', 'CHAT'].includes(type)) {
+                    return this.sendPrivate(sender, { kind: 'ERROR', msg: 'أكمل المهمة الحالية أو انتظر انتهاء وقتها أولًا.' });
+                }
 
                 switch (type) {
                     case 'MOVE': {
                         if (r.turn !== sender) return;
+                        if (p.finished || (p.rounds || 0) >= CONFIG.MAX_ROUNDS) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'أنهيت جميع جولاتك؛ أنهِ هذا الدور لاحتساب النتيجة.' });
                         const steps = clamp(parseInt(payload.steps, 10) || 1, 1, 3);
                         const map = r.mapConfig;
                         const startPos = p.pos;
@@ -2988,6 +3152,21 @@
                                 p.cash += CONFIG.ROUND_BONUS;
                                 roundBonus = CONFIG.ROUND_BONUS;
                             }
+                            const depositInterest = Math.floor((p.bankBalance || 0) * CONFIG.BANK_DEPOSIT_RATE);
+                            if (depositInterest > 0) {
+                                p.bankBalance += depositInterest;
+                                this.sendPrivate(sender, { kind: 'DELTA', amount: depositInterest, label: 'فائدة الوديعة البنكية' });
+                            }
+                            let loanInterest = 0;
+                            (p.loans || []).forEach(loan => {
+                                if ((loan.lastInterestRound || 0) < p.rounds) {
+                                    const before = loan.amount;
+                                    loan.amount = Math.ceil(loan.amount * (1 + CONFIG.LOAN_INTEREST_RATE));
+                                    loan.lastInterestRound = p.rounds;
+                                    loanInterest += loan.amount - before;
+                                }
+                            });
+                            if (loanInterest > 0) this.sendPrivate(sender, { kind: 'LOAN_INTEREST', amount: loanInterest });
                             if (p.rounds >= 6 && p.project && p.project.hasJohnson) {
                                 p.project.manager = p.project.savedManager || null;
                                 delete p.project.hasJohnson;
@@ -2995,6 +3174,7 @@
                                 this.sendPrivate(sender, { kind: 'TOAST', msg: 'انتهى عقد مستر جونسون مع بداية الجولة 6.' });
                             }
                         }
+
                         if (blocked && blockData) {
                             const fee = Math.min(p.cash, blockData.cost);
                             p.cash -= fee;
@@ -3006,10 +3186,9 @@
                         }
 
                         if (p.rounds >= CONFIG.MAX_ROUNDS) {
-                            r.status = 'GAMEOVER';
-                            r.lastEvent = `أنهى ${sender} الجولة ${CONFIG.MAX_ROUNDS}! انتهت اللعبة.`;
-                            this.emitState();
-                            return;
+                            p.finished = true;
+                            p.activeJob = null;
+                            r.lastEvent = `أكمل ${sender} جميع الجولات. أنهِ الإجراء الحالي وانتظر بقية اللاعبين.`;
                         }
 
                         this.emitState();
@@ -3027,12 +3206,14 @@
 
                     case 'END_TURN': {
                         if (r.turn !== sender) return;
+                        if (p.activeJob) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'أكمل المهمة الحالية أولًا.' });
                         this.nextTurn();
                         this.emitState();
                         break;
                     }
 
                     case 'BUY_BUILDING': {
+                        if (r.turn !== sender) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'هذا الإجراء متاح أثناء دورك فقط.' });
                         const pos = p.pos;
                         const tile = r.mapConfig[pos];
                         if (!tile || tile.t !== 'E' || r.buildings[pos]) return;
@@ -3049,6 +3230,7 @@
                     }
 
                     case 'SELL_BUILDING': {
+                        if (r.turn !== sender) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'هذا الإجراء متاح أثناء دورك فقط.' });
                         const pos = p.pos;
                         const tile = r.mapConfig[pos];
                         if (!tile || tile.t !== 'E' || r.buildings[pos] !== sender) return;
@@ -3063,6 +3245,7 @@
                     }
 
                     case 'TOGGLE_PLOT_RENT': {
+                        if (r.turn !== sender) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'هذا الإجراء متاح أثناء دورك فقط.' });
                         const pos = p.pos;
                         if (r.buildings[pos] !== sender) return;
                         const k = String(pos);
@@ -3078,6 +3261,7 @@
                     }
 
                     case 'BUY_PLACE': {
+                        if (r.turn !== sender) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'هذا الإجراء متاح أثناء دورك فقط.' });
                         const pos = p.pos;
                         const tile = r.mapConfig[pos];
                         if (!tile || tile.t !== 'P' || r.buildings[pos]) return;
@@ -3085,6 +3269,7 @@
                         if (p.cash < tile.p) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'الرصيد لا يكفي لشراء الأرض.' });
                         p.cash -= tile.p;
                         p.project = { pos, price: tile.p, category: null, type: null, name: null, employees: 0, manager: null, projectValue: 0, bankrupt: false };
+                        p.negativeProjectCycles = 0;
                         r.buildings[pos] = sender;
                         r.lastEvent = `اشترى ${sender} أرض مشروع بقيمة ${tile.p}$.`;
                         this.sendPrivate(sender, { kind: 'BOUGHT', msg: 'تم شراء الأرض! افتح زر المشروع للتأسيس.', delta: -tile.p });
@@ -3105,15 +3290,21 @@
                     }
 
                     case 'SET_PROJECT_CAT': {
-                        if (!p.project || !CONFIG.PROJECT_TYPES[payload.cat]) return;
+                        if (!p.project) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'اشترِ أرض مشروع أولًا.' });
+                        if (p.project.category || p.project.type || p.project.bankrupt) {
+                            return this.sendPrivate(sender, { kind: 'ERROR', msg: 'تم اختيار قطاع المشروع بالفعل ولا يمكن تغييره مجانًا.' });
+                        }
+                        if (!Object.prototype.hasOwnProperty.call(CONFIG.PROJECT_TYPES, payload.cat)) {
+                            return this.sendPrivate(sender, { kind: 'ERROR', msg: 'قطاع المشروع غير صالح.' });
+                        }
                         p.project.category = payload.cat;
-                        p.project.type = null;
                         this.emitState();
                         break;
                     }
 
                     case 'SET_PROJECT_TYPE': {
                         if (!p.project || !p.project.category) return;
+                        if (p.project.type || p.project.bankrupt) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'تم تأسيس النشاط بالفعل. لا يمكن إعادة ضبطه مجانًا.' });
                         const cfg = CONFIG.PROJECT_TYPES[p.project.category];
                         if (!cfg.types.includes(payload.type)) return;
                         p.project.type = payload.type;
@@ -3125,7 +3316,10 @@
                     }
 
                     case 'ADD_EMPLOYEE': {
-                        if (!p.project || !p.project.category || p.project.bankrupt) return;
+                        if (!p.project || !p.project.category || !p.project.type || p.project.bankrupt) {
+                            return this.sendPrivate(sender, { kind: 'ERROR', msg: 'اختر قطاعًا ونوع نشاط المشروع قبل توظيف الموظفين.' });
+                        }
+                        if ((p.project.employees || 0) >= CONFIG.PROJECT_EMPLOYEE_LIMIT) return this.sendPrivate(sender, { kind: 'ERROR', msg: `الحد الأقصى ${CONFIG.PROJECT_EMPLOYEE_LIMIT} موظفًا للمشروع.` });
                         const cfg = CONFIG.PROJECT_TYPES[p.project.category];
                         if (p.cash < cfg.employeePrice) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'رصيد غير كاف للتوظيف.' });
                         p.cash -= cfg.employeePrice;
@@ -3147,7 +3341,9 @@
                     }
 
                     case 'SET_MANAGER': {
-                        if (!p.project || !p.project.category || p.project.hasJohnson || p.project.bankrupt) return;
+                        if (!p.project || !p.project.category || !p.project.type || p.project.hasJohnson || p.project.bankrupt) {
+                            return this.sendPrivate(sender, { kind: 'ERROR', msg: 'اختر نوع النشاط قبل تعيين مدير.' });
+                        }
                         const cfg = CONFIG.PROJECT_TYPES[p.project.category];
                         const idx = parseInt(payload.idx, 10);
                         const mgr = cfg.managers[idx];
@@ -3238,17 +3434,45 @@
                         break;
                     }
 
+                    case 'REQUEST_JOB': {
+                        if (r.turn !== sender) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'المهمة متاحة أثناء دورك فقط.' });
+                        if (!r.mapConfig[p.pos] || r.mapConfig[p.pos].t !== 'J') return this.sendPrivate(sender, { kind: 'ERROR', msg: 'يجب الوقوف على خانة المهمة أولًا.' });
+                        if (p.activeJob) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'لديك مهمة مفتوحة بالفعل.' });
+                        const task = makeJobChallenge(p.career);
+                        p.activeJob = task;
+                        this.sendPrivate(sender, { kind: 'JOB_QUESTION', task: { id: task.id, question: task.question, expiresAt: task.expiresAt }, salary: careerInfo(p.career).salary });
+                        const taskId = task.id;
+                        const timer = setTimeout(() => {
+                            if (!this.room || !this.room.players[sender]) return;
+                            const player = this.room.players[sender];
+                            if (!player.activeJob || player.activeJob.id !== taskId) return;
+                            player.activeJob = null;
+                            this.sendPrivate(sender, { kind: 'JOB_EXPIRED', msg: 'انتهى وقت المهمة ولم يتم احتساب مكافأة.' });
+                            if (this.room.turn === sender) this.nextTurn();
+                            this.emitState();
+                        }, CONFIG.JOB_TIME_LIMIT_MS);
+                        this.timers.push(timer);
+                        break;
+                    }
+
                     case 'JOB_SUBMIT': {
-                        const ci = careerInfo(p.career);
-                        if (payload.correct) {
+                        if (r.turn !== sender) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'انتهى دورك بالفعل.' });
+                        const task = p.activeJob;
+                        if (!task || task.id !== String(payload.taskId || '')) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'المهمة غير صالحة أو تم استخدامها بالفعل.' });
+                        p.activeJob = null;
+                        const answer = normalizeJobAnswer(payload.answer);
+                        if (Date.now() > task.expiresAt) {
+                            this.sendPrivate(sender, { kind: 'JOB_EXPIRED', msg: 'انتهى وقت المهمة.' });
+                        } else if (answer === task.answer) {
+                            const ci = careerInfo(p.career);
                             p.cash += ci.salary;
                             p.jobsSolved = (p.jobsSolved || 0) + 1;
                             const unlocked = p.jobsSolved >= ci.jobsNeed && !r.productMonopoly;
                             this.sendPrivate(sender, { kind: 'JOB_OK', salary: ci.salary, unlocked });
                         } else {
-                            this.sendPrivate(sender, { kind: 'ERROR', msg: 'إجابة خاطئة! حاول في المهمة القادمة.' });
+                            this.sendPrivate(sender, { kind: 'JOB_WRONG', msg: 'إجابة غير صحيحة. انتهت محاولة المهمة.' });
                         }
-                        if (r.turn === sender) this.nextTurn();
+                        this.nextTurn();
                         this.emitState();
                         break;
                     }
@@ -3307,6 +3531,8 @@
                                 result.johnsonOk = true;
                             } else {
                                 result.johnsonOk = false;
+                                p.cash += 500;
+                                result.bonus = 500;
                             }
                         } else {
                             p.cash += 2000;
@@ -3318,14 +3544,38 @@
                         break;
                     }
 
+                    case 'DEPOSIT_BANK': {
+                        const amount = Math.floor(Number(payload.amount));
+                        if (!Number.isFinite(amount) || amount <= 0) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'أدخل مبلغًا صحيحًا أكبر من صفر.' });
+                        if (amount > p.cash) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'النقد المتاح لا يكفي للإيداع.' });
+                        p.cash -= amount;
+                        p.bankBalance = (p.bankBalance || 0) + amount;
+                        this.sendPrivate(sender, { kind: 'BOUGHT', msg: `تم إيداع ${amount}$ في البنك.`, delta: -amount });
+                        this.emitState();
+                        break;
+                    }
+
+                    case 'WITHDRAW_BANK': {
+                        const amount = Math.floor(Number(payload.amount));
+                        if (!Number.isFinite(amount) || amount <= 0) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'أدخل مبلغًا صحيحًا أكبر من صفر.' });
+                        if (amount > (p.bankBalance || 0)) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'رصيد البنك لا يكفي للسحب.' });
+                        p.bankBalance -= amount;
+                        p.cash += amount;
+                        this.sendPrivate(sender, { kind: 'SOLD', msg: `تم سحب ${amount}$ من البنك.`, delta: amount });
+                        this.emitState();
+                        break;
+                    }
+
                     case 'TAKE_LOAN': {
                         const loans = p.loans || [];
                         if (loans.length >= 4) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'وصلت للحد الأقصى: 4 قروض.' });
-                        const amt = Math.max(100, Math.round(Number(payload.amount) || 0));
-                        const baseW = p.loanBaseWealth || EconomyEngine.calcNetWorth(p, r.marketState).total;
-                        const maxTier = Math.floor(baseW / 8) + 450;
-                        if (amt > maxTier) return;
-                        loans.push({ id: 'L' + Date.now() + Math.floor(Math.random() * 99), amount: amt, time: Date.now() });
+                        const requestedAmount = Number(payload.amount);
+                        if (!Number.isFinite(requestedAmount) || requestedAmount < 100) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'أقل مبلغ للقرض 100$.' });
+                        const amt = Math.floor(requestedAmount);
+                        const baseW = Number.isFinite(p.loanBaseWealth) ? p.loanBaseWealth : EconomyEngine.calcNetWorth(p, r.marketState).total;
+                        const maxTier = Math.max(100, Math.floor(Math.max(0, baseW) / 8) + 450);
+                        if (amt > maxTier) return this.sendPrivate(sender, { kind: 'ERROR', msg: `الحد الأقصى للقرض الحالي ${fmt(maxTier)}$.` });
+                        loans.push({ id: 'L' + Date.now() + Math.floor(Math.random() * 99), amount: amt, time: Date.now(), lastInterestRound: p.rounds || 0 });
                         p.loans = loans;
                         p.cash += amt;
                         this.sendPrivate(sender, { kind: 'SOLD', msg: `تم صرف قرض ${amt}$`, delta: amt });
@@ -3338,8 +3588,10 @@
                         const idx = loans.findIndex(l => l.id === payload.id);
                         if (idx === -1) return;
                         const amt = loans[idx].amount;
-                        if (p.cash < amt) return this.sendPrivate(sender, { kind: 'ERROR', msg: `تحتاج ${amt}$ لسداد القرض.` });
-                        p.cash -= amt;
+                        if ((p.cash || 0) + (p.bankBalance || 0) < amt) return this.sendPrivate(sender, { kind: 'ERROR', msg: `تحتاج ${amt}$ بين النقد والبنك لسداد القرض.` });
+                        const fromCash = Math.min(p.cash || 0, amt);
+                        p.cash -= fromCash;
+                        p.bankBalance = (p.bankBalance || 0) - (amt - fromCash);
                         loans.splice(idx, 1);
                         this.sendPrivate(sender, { kind: 'BOUGHT', msg: `تم سداد قرض ${amt}$`, delta: -amt });
                         this.emitState();
@@ -3350,8 +3602,10 @@
                         const loans = p.loans || [];
                         if (!loans.length) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'لا توجد قروض للسداد.' });
                         const debt = loans.reduce((s, l) => s + l.amount, 0);
-                        if (p.cash < debt) return this.sendPrivate(sender, { kind: 'ERROR', msg: `تحتاج ${debt}$ لسداد كل القروض.` });
-                        p.cash -= debt;
+                        if ((p.cash || 0) + (p.bankBalance || 0) < debt) return this.sendPrivate(sender, { kind: 'ERROR', msg: `تحتاج ${debt}$ بين النقد والبنك لسداد كل القروض.` });
+                        const fromCash = Math.min(p.cash || 0, debt);
+                        p.cash -= fromCash;
+                        p.bankBalance = (p.bankBalance || 0) - (debt - fromCash);
                         p.loans = [];
                         this.sendPrivate(sender, { kind: 'BOUGHT', msg: `تم سداد جميع القروض (-${debt}$)`, delta: -debt });
                         this.emitState();
@@ -3378,6 +3632,7 @@
 
                     case 'HIRE_SECRET_WORKER': {
                         if (!p.secretShop) return;
+                        if ((p.secretShop.workers || 0) >= 5) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'الحد الأقصى 5 عمال للمتجر السري.' });
                         if (p.cash < CONFIG.SECRET_WORKER_PRICE) return this.sendPrivate(sender, { kind: 'ERROR', msg: 'تحتاج 1000$.' });
                         p.cash -= CONFIG.SECRET_WORKER_PRICE;
                         p.secretShop.workers = (p.secretShop.workers || 0) + 1;
@@ -3413,7 +3668,14 @@
                 Object.keys(r.players).forEach(k => {
                     const pl = r.players[k];
                     if (k === viewerName) {
-                        publicPlayers[k] = pl;
+                        publicPlayers[k] = {
+                            ...pl,
+                            activeJob: pl.activeJob ? {
+                                id: pl.activeJob.id,
+                                question: pl.activeJob.question,
+                                expiresAt: pl.activeJob.expiresAt
+                            } : null
+                        };
                     } else {
                         // Hide other players' exact bank/loans/secretShop/invLots internals
                         publicPlayers[k] = {
@@ -3423,6 +3685,7 @@
                             cash: pl.cash,
                             pos: pl.pos,
                             rounds: pl.rounds,
+                            finished: !!pl.finished,
                             buildings: pl.buildings,
                             plotRentals: pl.plotRentals,
                             project: pl.project ? { price: pl.project.price, name: pl.project.name, category: pl.project.category, projectValue: pl.project.projectValue } : null,
@@ -3447,7 +3710,7 @@
                 Object.keys(r.secretShops || {}).forEach(pid => {
                     const sh = r.secretShops[pid];
                     shopsView[pid] = sh.owner === viewerName
-                        ? { ...sh, isMine: true }
+                        ? { ...sh, isMine: true, occupied: true }
                         : { occupied: true };
                 });
 
@@ -3484,14 +3747,17 @@
             },
 
             emitState() {
+                this.persistRoom();
                 if (this.broadcastCb) this.broadcastCb();
             },
 
             sendPrivate(targetName, msg) {
+                this.persistRoom();
                 if (this.privateCb) this.privateCb(targetName, msg);
             },
 
             destroy() {
+                this.persistRoom();
                 this.timers.forEach(t => clearInterval(t));
                 this.timers = [];
                 this.clients.clear();
@@ -3540,12 +3806,12 @@
                 this.onPrivate = cbs.onPrivate;
                 this.onStatus = cbs.onStatus;
 
-                HostServer.create(
-                    code,
-                    playerInfo,
-                    () => this.broadcastAll(),
-                    (target, msg) => this.routePrivate(target, msg)
-                );
+                const broadcastCb = () => this.broadcastAll();
+                const privateCb = (target, msg) => this.routePrivate(target, msg);
+                const restore = HostServer.restoreSavedRoom(code, playerInfo, broadcastCb, privateCb);
+                if (restore.error) return Promise.resolve({ ok: false, err: restore.error });
+                const resumed = !!restore.resumed;
+                if (!resumed) HostServer.create(code, playerInfo, broadcastCb, privateCb);
 
                 // 1) Local same-device BroadcastChannel (works offline too!)
                 if (typeof BroadcastChannel !== 'undefined') {
@@ -3555,9 +3821,9 @@
 
                 // 2) PeerJS WebRTC Phone-to-Phone server
                 if (typeof Peer === 'undefined') {
-                    this.setStatus('وضع محلي بدون إنترنت (نفس الجهاز)', 'warn');
+                    this.setStatus(resumed ? 'تمت استعادة المباراة — وضع محلي' : 'وضع محلي بدون إنترنت (نفس الجهاز)', 'warn');
                     this.broadcastAll();
-                    return Promise.resolve({ ok: true, localOnly: true });
+                    return Promise.resolve({ ok: true, localOnly: true, resumed });
                 }
 
                 return new Promise((resolve) => {
@@ -3569,13 +3835,13 @@
 
                     const to = setTimeout(() => {
                         this.setStatus('وضع محلي (تعذّر الوصول لوسيط الشبكة)', 'warn');
-                        finish({ ok: true, localOnly: true });
+                        finish({ ok: true, localOnly: true, resumed });
                     }, 9000);
 
                     p.on('open', () => {
                         clearTimeout(to);
                         this.setStatus('السيرفر يعمل على هاتفك — جاهز لاستقبال اللاعبين', 'ok');
-                        finish({ ok: true });
+                        finish({ ok: true, resumed });
                     });
 
                     p.on('error', (err) => {
@@ -3585,7 +3851,7 @@
                             finish({ ok: false, err: 'كود الغرفة مستخدم حاليًا! اضغط 🎲 لتوليد كود آخر.' });
                         } else {
                             this.setStatus('وضع محلي مؤقت — أعد المحاولة للاتصال الخارجي', 'warn');
-                            finish({ ok: true, localOnly: true });
+                            finish({ ok: true, localOnly: true, resumed });
                         }
                     });
 
@@ -3728,8 +3994,7 @@
                     this.peer = p;
 
                     p.on('open', () => {
-                        if (settled && mode === 'BC') { try { p.destroy(); } catch {} return; }
-                        const conn = p.connect(roomPeerId(code), { reliable: true });
+                        if (settled && mode === 'BC') { try { p.destroy(); } catch {} return; }                        const conn = p.connect(roomPeerId(code), { reliable: true });
                         this.hostConn = conn;
 
                         conn.on('open', () => {
@@ -3794,6 +4059,7 @@
             storeOpenedFromTile: false,
             newsFilter: 'ALL',
             activeTask: null,
+            activeTaskPending: false,
             taskTimer: null,
             lastChatCount: 0,
             lastNewsCount: 0,
@@ -3851,6 +4117,7 @@
                 }
 
                 stEl.style.display = 'none';
+                if (asHost && res.resumed) UI.toast('تم استعادة المباراة السابقة. أرسل نفس كود الغرفة للاعبين ليعودوا إلى أماكنهم.', 'ok');
                 document.getElementById('setup-card').style.display = 'none';
                 document.getElementById('lobby-card').style.display = 'block';
                 document.getElementById('lobby-code-disp').textContent = code;
@@ -3943,6 +4210,12 @@
                     case 'TOAST':
                         UI.toast(msg.msg); AudioEngine.notify(); break;
                     case 'ERROR':
+                        if (S.activeTask || S.activeTaskPending) {
+                            S.activeTask = null; S.activeTaskPending = false;
+                            if (S.taskTimer) clearInterval(S.taskTimer);
+                            S.taskTimer = null;
+                            UI.closeModal('modal-job');
+                        }
                         UI.toast(msg.msg, 'err'); AudioEngine.err(); break;
                     case 'SUCCESS':
                         UI.toast(msg.msg, 'ok'); AudioEngine.success(); break;
@@ -3988,13 +4261,28 @@
                             }
                         });
                         break;
+                    case 'JOB_QUESTION':
+                        UI.showJobChallenge(msg);
+                        break;
+                    case 'JOB_EXPIRED':
+                    case 'JOB_WRONG':
+                        S.activeTask = null; S.activeTaskPending = false;
+                        if (S.taskTimer) clearInterval(S.taskTimer);
+                        S.taskTimer = null;
+                        UI.closeModal('modal-job');
+                        UI.toast(msg.msg, 'err'); AudioEngine.err();
+                        break;
+                    case 'LOAN_INTEREST':
+                        UI.toast(`تمت إضافة فائدة قروض قدرها ${fmt(msg.amount)}$ لهذه الدورة.`, 'err');
+                        break;
                     case 'JOB_OK':
                         UI.toast(`نجاح! الراتب: +${msg.salary}$`, 'ok');
                         UI.floatDelta(msg.salary, 'راتب المهمة');
                         AudioEngine.success();
                         if (msg.unlocked) setTimeout(() => UI.openMonopolyModal(), 450);
                         break;
-                    case 'ACTION_CARD':                        UI.revealActionCard(msg.result);
+                    case 'ACTION_CARD':
+                        UI.revealActionCard(msg.result);
                         break;
                     case 'SECRET_BOUGHT':
                         SecretUI.close();
@@ -4174,6 +4462,7 @@
                         <span>${escHtml(pl.name)}</span>
                         ${pl.name === r.hostName ? '<i class="fa-solid fa-crown" style="font-size:0.55rem;"></i>' : ''}
                         <span class="num" style="opacity:0.8;">${fmt(pl.cash)}$</span>
+                        ${pl.finished ? '<span class="trend-tag up">أنهى الجولات</span>' : ''}
                         ${pl.online === false ? '<span class="dot-off" title="منقطع"></span>' : ''}
                     </div>
                 `).join('');
@@ -4280,12 +4569,15 @@
                         </div>
                     </div>
 
-                    ${isMyTurn ? `
+                    ${isMyTurn && !me.finished ? `
                         <div class="dice-row">
                             <button class="dice-btn" onclick="UI.requestMove(1)">1<span>خطوة</span></button>
                             <button class="dice-btn" onclick="UI.requestMove(2)">2<span>خطوتان</span></button>
                             <button class="dice-btn" onclick="UI.requestMove(3)">3<span>خطوات</span></button>
                         </div>
+                    ` : isMyTurn && me.finished ? `
+                        <div class="muted-sm" style="padding:8px 4px; font-weight:700;">أنهيت 12 جولة. يمكنك إكمال الإجراء الأخير ثم إنهاء دورك.</div>
+                        <button class="btn btn-brass btn-full" onclick="App.act('END_TURN',{})">إنهاء دوري النهائي</button>
                     ` : `
                         <div class="muted-sm" style="padding:8px 4px; font-weight:700;">
                             ${escHtml(r.lastEvent || 'بانتظار حركة اللاعب...')}
@@ -4347,6 +4639,7 @@
                     html = `<button class="btn btn-brass" onclick="UI.openJobModal()"><i class="fa-solid fa-terminal"></i> بدء المهمة</button>`;
                 }
                 if (tile && (tile.t === 'E' || tile.t === 'P')) html += `<button class="btn btn-ghost btn-sm" onclick="App.act('END_TURN',{})">إنهاء الدور</button>`;
+                if (me.finished && tile?.t === 'Start') html = `<button class="btn btn-brass" onclick="App.act('END_TURN',{})">إنهاء دوري النهائي</button>`;
                 slot.innerHTML = html || `<span class="muted-sm">أنت على خانة البداية. اختر حركة من وسط اللوحة.</span>`;
             },
 
@@ -4367,6 +4660,7 @@
                 else detail = 'كل مرور على البداية يمنح تمويلًا إضافيًا حسب قواعد اللعبة.';
                 let actionHtml = isCurrent && r.turn === S.me.name ? this.renderCurrentTileActionHtml(tile, owner) : '';
                 if (isCurrent && r.turn === S.me.name && (tile.t === 'E' || tile.t === 'P')) actionHtml += `<button class="btn btn-ghost btn-full" style="margin-top:7px" onclick="UI.closeModal('modal-tile');App.act('END_TURN',{})">إنهاء الدور دون إجراء</button>`;
+                if (isCurrent && r.turn === S.me.name && me.finished && tile.t === 'Start') actionHtml += `<button class="btn btn-brass btn-full" style="margin-top:7px" onclick="UI.closeModal('modal-tile');App.act('END_TURN',{})">إنهاء دوري النهائي</button>`;
                 document.getElementById('tile-modal-body').innerHTML = `
                     <div style="font-size:2.3rem; margin-bottom:7px;">${tile.t === 'Start' ? '👑' : tile.t === 'E' ? '🏢' : tile.t === 'P' ? '🏙️' : tile.t === 'S' ? '🛍️' : '🧩'}</div>
                     <h3 style="margin:0 0 8px; color:var(--brass-1);">${escHtml(title)}</h3>
@@ -4391,6 +4685,7 @@
 
             requestMove(steps) {
                 if (!S.room || S.room.status !== 'ACTIVE' || S.room.turn !== S.me.name || S.animating) return;
+                if (S.room.players?.[S.me.name]?.finished) return UI.toast('أنهيت جميع جولاتك بالفعل.', 'info');
                 App.act('MOVE', { steps: clamp(Number(steps) || 1, 1, 3) });
             },
 
@@ -4477,6 +4772,7 @@
                     return `<div class="stock-card">
                         <div class="stock-top"><div><strong>${escHtml(s.name)}</strong><div class="muted-sm">سعر السهم الأساسي ${fmt(s.p)}$</div></div><div style="text-align:left"><strong class="num" style="color:var(--brass-1);">${fmt(price)}$</strong><div class="trend-tag ${trendClass}">${trend > 0 ? '+' : ''}${trend.toFixed(2)}</div></div></div>
                         <div class="stock-meta"><span class="muted-sm">تملك: <strong class="num">${qty}</strong> · قيمة: <strong class="num">${fmt(value)}$</strong></span><span class="muted-sm">بيع تقديري: ${qty ? fmt(sellEstimate) + '$' : '—'}</span></div>
+                        <div class="muted-sm" style="margin-top:4px;">توزيع أساسي: ${fmt(s.div)}$ للسهم في الدورة الاقتصادية قبل تأثير السوق.</div>
                         <div style="display:flex; gap:6px; margin-top:9px;">
                             <button class="btn btn-jade btn-sm" style="flex:1" onclick="App.act('BUY_STOCK',{key:'${key}',qty:1})">شراء 1</button>
                             <button class="btn btn-brass btn-sm" style="flex:1" onclick="App.act('BUY_STOCK',{key:'${key}',qty:5})">شراء 5</button>
@@ -4503,9 +4799,17 @@
                 document.getElementById('bank-bal').textContent = fmt(p.bankBalance || 0) + '$';
                 document.getElementById('bank-debt').textContent = fmt(debt) + '$';
                 document.getElementById('bank-slots').textContent = `${loans.length}/4`;
+                document.getElementById('bank-cash').textContent = fmt(p.cash || 0) + '$';
                 const offers = [500, 1000, 2000, 4000].map(v => Math.min(v, maxTier)).filter((v, i, a) => v >= 100 && a.indexOf(v) === i);
                 document.getElementById('loan-offers').innerHTML = offers.length ? offers.map(v => `<button class="btn btn-ghost btn-sm" style="flex:1" ${loans.length >= 4 ? 'disabled' : ''} onclick="App.act('TAKE_LOAN',{amount:${v}})">${fmt(v)}$</button>`).join('') : '<span class="muted-sm">لا توجد عروض متاحة.</span>';
-                document.getElementById('active-loans-list').innerHTML = loans.length ? loans.map(l => `<div class="info-row"><span>قرض ${fmt(l.amount)}$</span><button class="btn btn-coral btn-xs" onclick="App.act('PAY_LOAN',{id:'${escHtml(l.id)}'})">سداد</button></div>`).join('') : '<div class="muted-sm" style="text-align:center; padding:12px;">لا توجد قروض قائمة.</div>';
+                document.getElementById('active-loans-list').innerHTML = loans.length ? loans.map(l => `<div class="info-row"><span>قرض ${fmt(l.amount)}$ <small class="muted-sm">· فائدة ${Math.round(CONFIG.LOAN_INTEREST_RATE*100)}% لكل دورة</small></span><button class="btn btn-coral btn-xs" onclick="App.act('PAY_LOAN',{id:'${escHtml(l.id)}'})">سداد</button></div>`).join('') : '<div class="muted-sm" style="text-align:center; padding:12px;">لا توجد قروض قائمة.</div>';
+            },
+            bankTransfer(action) {
+                const input = document.getElementById('bank-amount');
+                const amount = Math.floor(Number(input?.value));
+                if (!Number.isFinite(amount) || amount <= 0) return this.toast('أدخل مبلغًا صحيحًا أكبر من صفر.', 'err');
+                App.act(action, { amount });
+                if (input) input.value = '';
             },
 
             openStore(fromTile = false) {
@@ -4536,32 +4840,45 @@
             },
 
             openJobModal() {
-                if (!S.room || S.room.turn !== S.me.name) return;
-                const career = S.me.career || 'مبرمج';
-                const diff = careerInfo(career).diff;
-                let a, b, answer, op;
-                if (diff >= 5) { a = 12 + Math.floor(Math.random()*18); b = 3 + Math.floor(Math.random()*7); op = '×'; answer = a*b; }
-                else if (diff === 4) { a = 25 + Math.floor(Math.random()*35); b = 8 + Math.floor(Math.random()*26); op = '+'; answer = a+b; }
-                else if (diff === 3) { a = 40 + Math.floor(Math.random()*50); b = 10 + Math.floor(Math.random()*30); op = '−'; answer = a-b; }
-                else if (diff === 2) { a = 6 + Math.floor(Math.random()*9); b = 2 + Math.floor(Math.random()*8); op = '×'; answer = a*b; }
-                else { a = 12 + Math.floor(Math.random()*18); b = 3 + Math.floor(Math.random()*8); op = '+'; answer = a+b; }
-                S.activeTask = { answer: String(answer), question: `${a} ${op} ${b}` };
-                document.getElementById('job-desc').textContent = `أجب عن المسألة لتحصل على راتب مهنتك (${fmt(careerInfo(career).salary)}$).`;
-                document.getElementById('job-salary-tag').textContent = `+${fmt(careerInfo(career).salary)}$`;
-                document.getElementById('task-q').textContent = S.activeTask.question;
+                if (!S.room || S.room.turn !== S.me.name || S.room.mapConfig?.[S.room.players?.[S.me.name]?.pos]?.t !== 'J') return;
+                if (S.activeTaskPending || S.activeTask) return;
+                S.activeTaskPending = true;
+                UI.toast('جاري تجهيز المهمة والتحقق منها...', 'info');
+                App.act('REQUEST_JOB', {});
+            },
+            showJobChallenge(msg) {
+                const task = msg.task;
+                if (!task || !task.id || !task.question) return;
+                S.activeTaskPending = false;
+                S.activeTask = { id: task.id, expiresAt: task.expiresAt };
+                const salary = Number(msg.salary) || 0;
+                document.getElementById('job-desc').textContent = `أجب عن المسألة لتحصل على راتب مهنتك (${fmt(salary)}$). أمامك 45 ثانية.`;
+                document.getElementById('job-salary-tag').textContent = `+${fmt(salary)}$`;
+                document.getElementById('task-q').textContent = task.question;
                 document.getElementById('task-a').value = '';
-                document.getElementById('task-a').focus();
                 document.getElementById('memory-box').style.display = 'none';
                 document.getElementById('task-bar').style.width = '100%';
                 this.openModal('modal-job');
+                if (S.taskTimer) clearInterval(S.taskTimer);
+                const updateBar = () => {
+                    const left = Math.max(0, task.expiresAt - Date.now());
+                    document.getElementById('task-bar').style.width = `${left / CONFIG.JOB_TIME_LIMIT_MS * 100}%`;
+                    if (left <= 0 && S.taskTimer) { clearInterval(S.taskTimer); S.taskTimer = null; }
+                };
+                updateBar();
+                S.taskTimer = setInterval(updateBar, 250);
+                setTimeout(() => document.getElementById('task-a')?.focus(), 30);
             },
             submitJob() {
                 if (!S.activeTask) return;
-                const value = document.getElementById('task-a').value.trim();
-                const correct = value === S.activeTask.answer;
+                const answer = document.getElementById('task-a').value.trim();
+                const taskId = S.activeTask.id;
                 S.activeTask = null;
+                S.activeTaskPending = false;
+                if (S.taskTimer) clearInterval(S.taskTimer);
+                S.taskTimer = null;
                 this.closeModal('modal-job');
-                App.act('JOB_SUBMIT', { correct });
+                App.act('JOB_SUBMIT', { taskId, answer });
             },
 
             openMonopolyModal() {
@@ -4651,7 +4968,7 @@
                 const labels = {
                     1: ['📊 تقرير الثروات','ترتيب صافي ثروة جميع اللاعبين', (result.wealthList || []).map((x,i)=>`${i+1}. ${escHtml(x.name)} — ${fmt(x.wealth)}$`).join('<br>')],
                     2: ['🔄 تبديل المواقع', result.swappedWith ? `تم التبديل مع ${escHtml(result.swappedWith)}` : 'لم يتجاوزك لاعب؛ حصلت على 500$ بدلًا من ذلك.', ''],
-                    3: ['👔 مستر جونسون', result.johnsonOk ? 'تم تعيين مستر جونسون لإدارة مشروعك حتى الجولة السادسة.' : 'لا تملك مشروعًا؛ لم يتم تطبيق المدير.', ''],
+                    3: ['👔 مستر جونسون', result.johnsonOk ? 'تم تعيين مستر جونسون لإدارة مشروعك حتى الجولة السادسة.' : `لا تملك مشروعًا؛ حصلت على ${fmt(result.bonus || 500)}$ تعويضًا.`, ''],
                     4: ['💰 مكافأة نقدية', `حصلت على ${fmt(result.bonus || 2000)}$`, '']
                 };
                 const info = labels[result.card] || ['بطاقة الحركة','تم تنفيذ البطاقة.',''];
@@ -4676,8 +4993,7 @@
                 document.getElementById('secret-overlay').classList.add('open');
                 AudioEngine.secret();
             },
-            render() {
-                const grid = document.getElementById('secret-grid');
+            render() {                const grid = document.getElementById('secret-grid');
                 const player = document.getElementById('secret-player');
                 const positions = new Map(CONFIG.SECRET_POSITIONS.map(p => [`${p.x},${p.y}`, p.id]));
                 grid.querySelectorAll('.s-cell').forEach(n => n.remove());
@@ -4776,7 +5092,9 @@
                 SecretUI.close();
             }
         });
-        window.addEventListener('beforeunload', () => { try { NetEngine.stop(); } catch {} });
+        window.addEventListener('beforeunload', () => {
+            try { if (S.taskTimer) clearInterval(S.taskTimer); NetEngine.stop(); } catch {}
+        });
     })();
     </script>
 </body>
